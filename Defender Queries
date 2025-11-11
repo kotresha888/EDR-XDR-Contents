@@ -1,0 +1,21 @@
+MS Defender Query for suspicious RDP connections
+
+DeviceNetworkEvents
+| where Timestamp > ago(1d)
+| where ActionType endswith "AggregatedReport"
+| where RemotePort == "3389"
+| extend uniqueEventsAggregated = toint(todynamic(AdditionalFields).uniqueEventsAggregated)
+| where uniqueEventsAggregated > 10
+| project-reorder ActionType, Timestamp, uniqueEventsAggregated 
+| sort by uniqueEventsAggregated desc
+DeviceInfo
+| join kind=inner (DeviceNetworkInfo | where isnotempty(IPAddresses)) on $left.DeviceId == $right.DeviceId
+| extend d = todynamic(IPAddresses)                          // works for string or dynamic
+| extend IP = tostring(iif(array_length(d) > 0, d[0].IPAddress, ""))
+| join kind=inner (DeviceNetworkEvents | where isnotempty(LocalIP) and isnotempty(RemoteUrl)) on $left.IP == $right.LocalIP
+| extend Access_Type = case(RemoteUrl startswith "http", "🌎 Web","⚙️ Application")
+| extend Connection_Result = case(ActionType has "ConnectionSuccess", "✅ ConnectionSuccess","❌ ConnectionFailed")
+| extend geo_ip = tostring(geo_info_from_ip_address(RemoteIP).country)
+| where geo_ip in ("China","Russia","Iran","Singapore","Qatar","Israel","South Korea")
+| summarize make_set(OSPlatform),make_set(InitiatingProcessFileName), Total_connections=count() by  DeviceType,DeviceSubType=strcat("📱 ",DeviceSubtype),Vendor,Connection_From=DeviceName2,Access_Type,LocalIP,Connection_To=RemoteUrl,geo_ip, RemoteIP, Connection_Result
+[EX] - Threat Hunting external connections attempts by internal Devices
