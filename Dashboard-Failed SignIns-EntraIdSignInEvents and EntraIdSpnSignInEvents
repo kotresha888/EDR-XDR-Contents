@@ -1,0 +1,212 @@
+{
+  "version": "Notebook/1.0",
+  "name": "New dashboard",
+  "layout": {
+    "type": "grid"
+  },
+  "styleSettings": {
+    "background": "lighter"
+  },
+  "items": [
+    {
+      "type": 9,
+      "name": "parameters - 0",
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 14400000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 1800000
+                },
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 14400000
+                },
+                {
+                  "durationMs": 43200000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 172800000
+                },
+                {
+                  "durationMs": 259200000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 1209600000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": false
+            },
+            "id": "62f7c0da-3533-4bee-9c89-19db29abd398"
+          }
+        ]
+      },
+      "styleSettings": {
+        "w": 24,
+        "h": 2,
+        "x": 0,
+        "y": 0,
+        "showBorder": false,
+        "borderStyle": "light thick"
+      },
+      "id": "df257e9f-9400-41be-8f52-3970f7ad3c1c"
+    },
+    {
+      "type": 3,
+      "name": "queryAdvancedHunting - 1",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "union\r\n    (EntraIdSignInEvents    | where ErrorCode != 0 | extend SignInType = \"User\"),\r\n    (EntraIdSpnSignInEvents | where ErrorCode != 0 | extend SignInType = \"Service Principal\")\r\n| summarize Failures = count() by SignInType, bin(Timestamp, 1h)\r\n| render timechart",
+        "size": 0,
+        "title": "Failed sign-ins over time(including users and Service Principle)",
+        "queryType": "advancedHunting",
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "linechart"
+      },
+      "styleSettings": {
+        "showBorder": true,
+        "borderStyle": "light thick",
+        "w": 24,
+        "h": 8,
+        "x": 0,
+        "y": 2
+      },
+      "id": "3967f4df-15a5-40b0-aeff-268131ed6c54"
+    },
+    {
+      "type": 3,
+      "name": "queryAdvancedHunting - 2",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "EntraIdSignInEvents\r\n| where ErrorCode != 0\r\n| extend ErrorName = case(\r\n    ErrorCode == 50011, \"User not found\",\r\n    ErrorCode == 50020, \"Invalid credentials\",\r\n    ErrorCode == 50053, \"Account locked\",\r\n    ErrorCode == 50057, \"Account disabled\",\r\n    ErrorCode == 50074, \"MFA required\",\r\n    ErrorCode == 50076, \"MFA required (policy)\",\r\n    ErrorCode == 50078, \"MFA required\",\r\n    ErrorCode == 50126, \"Invalid password\",\r\n    ErrorCode == 50140, \"Keep me signed in interrupt\",\r\n    ErrorCode == 50201, \"Resource principal not configured\",\r\n    ErrorCode == 50203, \"Sign-in ID too long\",\r\n    ErrorCode == 53003, \"Blocked by Conditional Access\",\r\n    ErrorCode == 65001, \"User not consented to app\",\r\n    ErrorCode == 65002, \"User not consented to app\",\r\n    ErrorCode == 70008, \"Grant expired or revoked\",\r\n    ErrorCode == 500011, \"Resource principal not found\",\r\n    ErrorCode == 700082, \"Refresh token expired (inactivity)\",\r\n    ErrorCode == 7000215, \"Invalid client secret\",\r\n    strcat(\"Code: \", tostring(ErrorCode))\r\n  )\r\n| summarize Failures=count(), ErrorNames=make_set(ErrorName), IPs=dcount(IPAddress),IPdetail=make_set(IPAddress), Countries=make_set(Country) by AccountUpn\r\n| top 10 by Failures",
+        "size": 0,
+        "title": "TopMost EntraIdSignInEvents Failed Accounts",
+        "queryType": "advancedHunting",
+        "timeContextFromParameter": "TimeRange"
+      },
+      "styleSettings": {
+        "showBorder": true,
+        "borderStyle": "light thick",
+        "w": 24,
+        "h": 8,
+        "x": 0,
+        "y": 10
+      },
+      "id": "1ad1a097-1fa9-41ad-971a-364f90cc445c"
+    },
+    {
+      "type": 3,
+      "name": "queryAdvancedHunting - 2",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "EntraIdSpnSignInEvents\r\n| where ErrorCode != 0\r\n| extend IsManagedIdentityLabel = iff(IsManagedIdentity, \"Managed Identity\", \"Service Principal\")\r\n| extend ErrorName = case(\r\n    ErrorCode == 50011, \"User not found\",\r\n    ErrorCode == 50020, \"Invalid credentials\",\r\n    ErrorCode == 50053, \"Account locked\",\r\n    ErrorCode == 50057, \"Account disabled\",\r\n    ErrorCode == 50074, \"MFA required\",\r\n    ErrorCode == 50076, \"MFA required (policy)\",\r\n    ErrorCode == 50078, \"MFA required\",\r\n    ErrorCode == 50126, \"Invalid password\",\r\n    ErrorCode == 50140, \"Keep me signed in interrupt\",\r\n    ErrorCode == 50201, \"Resource principal not configured\",\r\n    ErrorCode == 50203, \"Sign-in ID too long\",\r\n    ErrorCode == 53003, \"Blocked by Conditional Access\",\r\n    ErrorCode == 65001, \"User not consented to app\",\r\n    ErrorCode == 65002, \"User not consented to app\",\r\n    ErrorCode == 70008, \"Grant expired or revoked\",\r\n    ErrorCode == 500011, \"Resource principal not found\",\r\n    ErrorCode == 700027, \"Client assertion signature validation failed\",\r\n    ErrorCode == 700082, \"Refresh token expired (inactivity)\",\r\n    ErrorCode == 7000215, \"Invalid client secret\",\r\n    ErrorCode == 7000222, \"Client secret expired\",\r\n    strcat(\"Code: \", tostring(ErrorCode))\r\n  )\r\n| summarize Failures=count(), ErrorNames=make_set(ErrorName), ResourceNames=make_set(ResourceDisplayName), IPs=dcount(IPAddress),IPdetail=make_set(IPAddress) by ServicePrincipalName, ServicePrincipalId, IsManagedIdentityLabel\r\n| top 10 by Failures",
+        "size": 0,
+        "title": "TopMost EntraIdSpnSignInEvents Failed Accounts",
+        "queryType": "advancedHunting",
+        "timeContextFromParameter": "TimeRange",
+        "gridSettings": {
+          "sortBy": [
+            {
+              "itemKey": "ResourceNames",
+              "sortOrder": 1
+            }
+          ]
+        }
+      },
+      "styleSettings": {
+        "showBorder": true,
+        "borderStyle": "light thick",
+        "w": 24,
+        "h": 9,
+        "x": 0,
+        "y": 18
+      },
+      "id": "b3778a46-5088-4e5b-b258-99f74a4d1260"
+    },
+    {
+      "type": 3,
+      "name": "queryAdvancedHunting - 4",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "EntraIdSignInEvents\r\n| where ErrorCode != 0\r\n| extend ErrorName = case(\r\n    ErrorCode == 50011, \"User not found\",\r\n    ErrorCode == 50020, \"Invalid credentials\",\r\n    ErrorCode == 50053, \"Account locked\",\r\n    ErrorCode == 50057, \"Account disabled\",\r\n    ErrorCode == 50074, \"MFA required\",\r\n    ErrorCode == 50076, \"MFA required (policy)\",\r\n    ErrorCode == 50078, \"MFA required\",\r\n    ErrorCode == 50126, \"Invalid password\",\r\n    ErrorCode == 50140, \"Keep me signed in interrupt\",\r\n    ErrorCode == 50201, \"Resource principal not configured\",\r\n    ErrorCode == 50203, \"Sign-in ID too long\",\r\n    ErrorCode == 53003, \"Blocked by Conditional Access\",\r\n    ErrorCode == 65001, \"User not consented to app\",\r\n    ErrorCode == 65002, \"User not consented to app\",\r\n    ErrorCode == 70008, \"Grant expired or revoked\",\r\n    ErrorCode == 500011, \"Resource principal not found\",\r\n    ErrorCode == 700027, \"Client assertion signature validation failed\",\r\n    ErrorCode == 700082, \"Refresh token expired (inactivity)\",\r\n    ErrorCode == 7000215, \"Invalid client secret\",\r\n    ErrorCode == 7000222, \"Client secret expired\",\r\n    strcat(\"Code: \", tostring(ErrorCode))\r\n  )\r\n| summarize Failures=count() by ErrorName\r\n| top 10 by Failures\r\n| render piechart",
+        "size": 0,
+        "title": "Error code breakdown",
+        "queryType": "advancedHunting",
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "piechart"
+      },
+      "styleSettings": {
+        "showBorder": true,
+        "borderStyle": "light thick",
+        "w": 9,
+        "h": 10,
+        "x": 0,
+        "y": 27
+      },
+      "id": "1d6ff35d-7e86-45a0-842d-2717fe5c765c"
+    },
+    {
+      "type": 3,
+      "name": "queryAdvancedHunting - 5",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(\r\n  EntraIdSignInEvents\r\n  | where ErrorCode in (50126, 50053, 50057)\r\n  | extend TargetType = \"User\"\r\n)\r\n| union\r\n(\r\n  EntraIdSpnSignInEvents\r\n  | where ErrorCode in (7000215, 7000222, 700016, 700027)\r\n  | extend TargetType = \"ServicePrincipal\"\r\n)\r\n| summarize\r\n    DistinctTargets   = dcount(iff(TargetType == \"User\", AccountUpn, ServicePrincipalName)),\r\n    UserAttempts      = countif(TargetType == \"User\"),\r\n    SpnAttempts       = countif(TargetType == \"ServicePrincipal\"),\r\n    UserErrors50126   = countif(TargetType == \"User\" and ErrorCode == 50126),\r\n    UserErrors50053   = countif(TargetType == \"User\" and ErrorCode == 50053),\r\n    SpnErrors7000215  = countif(TargetType == \"ServicePrincipal\" and ErrorCode == 7000215),\r\n    TargetedAccounts  = make_set(iff(TargetType == \"User\", AccountUpn, ServicePrincipalName), 50),\r\n    Countries         = make_set(Country),\r\n    FirstSeen         = min(Timestamp),\r\n    LastSeen          = max(Timestamp),\r\n    arg_max(Timestamp, ReportId)\r\n    by IPAddress\r\n| where DistinctTargets >= 10\r\n| extend Summary = strcat(\r\n    \"Spray attack from IP \", IPAddress, \" hit \", DistinctTargets, \" targets: \",\r\n    UserAttempts, \" user attempts | \", SpnAttempts, \" SPN attempts. \",\r\n    \"User errors - Wrong pwd (50126): \", UserErrors50126,\r\n    \" | Locked (50053): \", UserErrors50053,\r\n    \" | SPN errors - Invalid client (7000215): \", SpnErrors7000215,\r\n    \". Countries: \", strcat_array(Countries, \", \"))\r\n| sort by DistinctTargets desc",
+        "size": 0,
+        "title": "Password spray detection:",
+        "queryType": "advancedHunting",
+        "timeContextFromParameter": "TimeRange"
+      },
+      "styleSettings": {
+        "showBorder": true,
+        "borderStyle": "light thick",
+        "w": 8,
+        "h": 10,
+        "x": 10,
+        "y": 27
+      },
+      "id": "32e8fd67-7de1-4124-827b-9f72828e8fa7"
+    },
+    {
+      "type": 3,
+      "name": "queryAdvancedHunting - 6",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "union\r\n    (EntraIdSignInEvents | where ErrorCode != 0 | extend Identity = AccountUpn, IdentityType = \"User\"),\r\n    (EntraIdSpnSignInEvents | where ErrorCode != 0 | extend Identity = ServicePrincipalName, IdentityType = iff(IsManagedIdentity, \"Managed Identity\", \"Service Principal\"))\r\n| extend ErrorName = case(\r\n    ErrorCode == 50011, \"User not found\",\r\n    ErrorCode == 50020, \"Invalid credentials\",\r\n    ErrorCode == 50053, \"Account locked\",\r\n    ErrorCode == 50057, \"Account disabled\",\r\n    ErrorCode == 50074, \"MFA required\",\r\n    ErrorCode == 50076, \"MFA required (policy)\",\r\n    ErrorCode == 50078, \"MFA required\",\r\n    ErrorCode == 50126, \"Invalid password\",\r\n    ErrorCode == 50140, \"Keep me signed in interrupt\",\r\n    ErrorCode == 50201, \"Resource principal not configured\",\r\n    ErrorCode == 50203, \"Sign-in ID too long\",\r\n    ErrorCode == 53003, \"Blocked by Conditional Access\",\r\n    ErrorCode == 65001, \"User not consented to app\",\r\n    ErrorCode == 65002, \"User not consented to app\",\r\n    ErrorCode == 70008, \"Grant expired or revoked\",\r\n    ErrorCode == 500011, \"Resource principal not found\",\r\n    ErrorCode == 700027, \"Client assertion signature validation failed\",\r\n    ErrorCode == 700082, \"Refresh token expired (inactivity)\",\r\n    ErrorCode == 7000215, \"Invalid client secret\",\r\n    ErrorCode == 7000222, \"Client secret expired\",\r\n    strcat(\"Code: \", tostring(ErrorCode))\r\n  )\r\n| summarize Attempts=count(), DistinctIdentities=dcount(Identity), DistinctApps=dcount(Application), ErrorNames=make_set(ErrorName), IdentityTypes=make_set(IdentityType) by IPAddress, Country\r\n| sort by Attempts desc\r\n| top 20 by Attempts",
+        "size": 0,
+        "title": "Top IPs (combined users & SPN)",
+        "queryType": "advancedHunting",
+        "timeContextFromParameter": "TimeRange"
+      },
+      "styleSettings": {
+        "showBorder": true,
+        "borderStyle": "light thick",
+        "w": 24,
+        "h": 5,
+        "x": 0,
+        "y": 37
+      },
+      "id": "cb5535f2-f30d-4e44-a2bd-5f3c05caed7a"
+    }
+  ]
+}
